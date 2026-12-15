@@ -196,7 +196,7 @@ function toReal(dr, dc) {
 
 function renderBoard() {
   const boardEl = $('board');
-  boardEl.innerHTML = '';
+  boardEl.innerHTML = window.BoardSVG();
   const disp = displayBoard();
   const myTurn = state.status === 'playing' && state.turn === state.you;
   let legalTargets = [];
@@ -209,6 +209,9 @@ function renderBoard() {
       const [r, c] = toReal(dr, dc);
       const cell = document.createElement('div');
       cell.className = 'cell';
+      // 與 board.js 相同座標系：交點 x=40+100c / 880、y=40+100r / 980
+      cell.style.left = ((40 + dc * 100) / 880 * 100) + '%';
+      cell.style.top = ((40 + dr * 100) / 980 * 100) + '%';
       const p = disp[dr][dc];
       if (selected && selected[0] === r && selected[1] === c) cell.classList.add('selected');
       if (legalTargets.some((m) => m[0] === r && m[1] === c)) cell.classList.add('legal');
