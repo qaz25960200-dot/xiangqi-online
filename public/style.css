@@ -1,0 +1,77 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #17130e; color: #f0e7d8;
+  font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+.wrap { max-width: 560px; margin: 0 auto; padding: 16px 12px 40px; }
+h1 { text-align: center; margin: 8px 0 0; font-size: 28px; letter-spacing: 4px; }
+.subtitle { text-align: center; color: #b8a888; margin: 4px 0 16px; }
+.card {
+  background: #241c12; border: 1px solid #4a3a22; border-radius: 12px;
+  padding: 16px; margin-bottom: 14px;
+}
+.card h2 { font-size: 17px; margin: 18px 0 8px; }
+.card h2:first-of-type { margin-top: 8px; }
+.field-label { display: block; margin-bottom: 6px; color: #d8c9a8; }
+input {
+  width: 100%; padding: 10px; font-size: 16px; border-radius: 8px;
+  border: 1px solid #6a573a; background: #120e08; color: #f0e7d8;
+}
+.side-toggle { display: flex; gap: 8px; margin-bottom: 10px; }
+.toggle {
+  flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #6a573a;
+  background: #120e08; color: #d8c9a8; font-size: 15px; cursor: pointer;
+}
+.toggle.active { background: #7a2e22; color: #fff; border-color: #a04838; }
+button {
+  padding: 10px 16px; border-radius: 8px; border: 1px solid #6a573a;
+  background: #332818; color: #f0e7d8; font-size: 15px; cursor: pointer;
+}
+button.primary { background: #8a3324; border-color: #b0503c; width: 100%; }
+button.danger { background: #5a1f16; }
+button.ghost { background: transparent; }
+button.small { padding: 4px 10px; font-size: 13px; width: auto; }
+.join-row { display: flex; gap: 8px; }
+.join-row input { text-transform: uppercase; letter-spacing: 3px; font-weight: bold; }
+.join-row button { width: auto; white-space: nowrap; }
+.hint { color: #b8a888; font-size: 14px; }
+.note { color: #8a7a5c; font-size: 13px; margin-top: 16px; }
+.error { color: #ff9a8a; min-height: 1.2em; }
+.hidden { display: none !important; }
+.big-code {
+  font-size: 44px; font-weight: bold; letter-spacing: 8px; text-align: center;
+  padding: 14px 0; color: #ffd98a;
+}
+#waiting h2 { text-align: center; }
+.game-head { font-size: 15px; line-height: 1.7; }
+#status-line { font-weight: bold; color: #ffd98a; }
+.board-wrap { display: flex; justify-content: center; }
+.board {
+  display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(10, 1fr);
+  width: min(94vw, 480px); aspect-ratio: 9 / 10;
+  background: #dcb87e; border: 3px solid #6a4a26; border-radius: 6px; padding: 4px; gap: 0;
+}
+.cell {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  border: 0.5px solid rgba(106, 74, 38, 0.55); cursor: pointer; min-width: 0; min-height: 0;
+}
+.cell.selected { background: rgba(255, 90, 60, 0.35); }
+.cell.legal::after {
+  content: ""; width: 26%; height: 26%; border-radius: 50%;
+  background: rgba(40, 130, 60, 0.65); position: absolute;
+}
+.cell.lastmove { background: rgba(255, 215, 120, 0.4); }
+.piece {
+  width: 88%; height: 88%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-weight: bold; font-size: clamp(14px, 4.6vw, 24px); line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #fdf6e0, #e8d5a8);
+  border: 2px solid #8a6a3a; box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+  pointer-events: none; user-select: none;
+}
+.piece.r { color: #b02318; border-color: #b02318; }
+.piece.b { color: #222; border-color: #333; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.actions button { flex: 1; width: auto; }
+.actions button.primary { width: auto; }
+.moves-card ol { margin: 0; padding-left: 22px; max-height: 220px; overflow-y: auto; }
+.moves-card li { line-height: 1.8; font-size: 14px; }

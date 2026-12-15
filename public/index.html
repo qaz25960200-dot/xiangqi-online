@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>象棋對弈 — 真人連線</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>象棋對弈</h1>
+  <p class="subtitle">真人連線對弈</p>
+
+  <!-- 大廳 -->
+  <section id="lobby" class="card">
+    <label class="field-label" for="name">你的名字（對方會看到）</label>
+    <input id="name" type="text" maxlength="20" placeholder="例如：小凡" autocomplete="off">
+
+    <h2>建立新對局</h2>
+    <div class="side-toggle">
+      <button id="side-r" class="toggle active" type="button">我執紅（先行）</button>
+      <button id="side-b" class="toggle" type="button">我執黑（後行）</button>
+    </div>
+    <button id="btn-create" class="primary" type="button">建立對局</button>
+
+    <h2>加入對弈</h2>
+    <p class="hint">輸入對方給你的 6 碼代碼，坐上空著的那一方。</p>
+    <div class="join-row">
+      <input id="join-code" type="text" maxlength="6" placeholder="例如：K7M2QX" autocomplete="off">
+      <button id="btn-join" class="primary" type="button">加入</button>
+    </div>
+    <p class="hint">座位已滿？用這個代碼觀戰（在上面輸入代碼按加入，座位滿時會自動以觀戰加入）。</p>
+
+    <p id="lobby-error" class="error"></p>
+    <p class="note">玩法：先把這個網頁分享給對方，他打開同一個網址，在這裡輸入你給的代碼就能加入同一局。</p>
+  </section>
+
+  <!-- 等待畫面 -->
+  <section id="waiting" class="card hidden">
+    <h2>等待對方加入…</h2>
+    <p class="hint">把代碼告訴對方，他加入後自動開始。</p>
+    <div class="big-code" id="wait-code">------</div>
+    <button id="btn-copy" class="primary" type="button">複製代碼</button>
+    <p class="hint" id="wait-side"></p>
+    <button id="btn-leave-wait" class="ghost" type="button">回大廳</button>
+  </section>
+
+  <!-- 對弈畫面 -->
+  <section id="game" class="hidden">
+    <div class="game-head card">
+      <div>對局代碼 <strong id="game-code">------</strong>
+        <button id="btn-copy2" class="small" type="button">複製代碼</button>
+      </div>
+      <div id="status-line">—</div>
+      <div id="players-line">—</div>
+    </div>
+
+    <div class="board-wrap">
+      <div id="board" class="board"></div>
+    </div>
+
+    <div class="actions">
+      <button id="btn-resign" class="danger" type="button">認輸</button>
+      <button id="btn-draw" type="button">提和</button>
+      <button id="btn-rematch" class="primary hidden" type="button">再來一局（換邊）</button>
+      <button id="btn-leave" class="ghost" type="button">回大廳</button>
+    </div>
+    <p id="game-error" class="error"></p>
+    <p id="draw-note" class="hint"></p>
+
+    <div class="card moves-card">
+      <h2>棋譜</h2>
+      <ol id="moves"></ol>
+    </div>
+  </section>
+</div>
+
+<script src="/rules.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
