@@ -27,6 +27,35 @@ function loadSession() {
   return null;
 }
 session = loadSession();
+
+/* 記住使用者名字與最後一局代碼（localStorage + cookie 雙備份），回來時自動帶入，
+ * 讓「找回對局」不必重新打字、名字也更容易與原座位完全一致。 */
+const PROFILE_KEY = 'xiangqi-online-profile';
+function readCookieJson(key) {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + key + '=([^;]*)'));
+    if (m) return JSON.parse(decodeURIComponent(m[1]));
+  } catch { /* ignore */ }
+  return null;
+}
+let profile = { name: '', code: '' };
+try { profile = { ...profile, ...(JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}')) }; } catch { /* ignore */ }
+if (!profile.name || !profile.code) {
+  const fromCookie = readCookieJson('xqprofile');
+  if (fromCookie) profile = { name: profile.name || fromCookie.name || '', code: profile.code || fromCookie.code || '' };
+}
+function saveProfile() {
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* ignore */ }
+  try {
+    document.cookie = 'xqprofile=' + encodeURIComponent(JSON.stringify(profile)) +
+      '; max-age=2592000; path=/; SameSite=Lax';
+  } catch { /* ignore */ }
+}
+function rememberMe(code) {
+  profile.name = $('name').value.trim() || profile.name;
+  if (code) profile.code = code;
+  saveProfile();
+}
 let state = null;
 let selected = null; // [r, c]
 let createSide = 'r';
@@ -83,6 +112,7 @@ $('btn-create').onclick = async () => {
     const data = await post('/api/create', { name: $('name').value.trim(), side: createSide });
     session = { code: data.code, token: data.token, color: data.color };
     saveSession();
+    rememberMe(data.code);
     startPolling();
   } catch (e) { lobbyError(e.message); }
 };
@@ -95,6 +125,7 @@ $('btn-join').onclick = async () => {
     const data = await post('/api/join', { name: $('name').value.trim(), code });
     session = { code: data.code, token: data.token, color: data.color };
     saveSession();
+    rememberMe(data.code);
     startPolling();
   } catch (e) { lobbyError(e.message); }
 };
@@ -108,6 +139,7 @@ $('btn-resume').onclick = async () => {
     const data = await post('/api/resume', { name: $('name').value.trim(), code });
     session = { code: data.code, token: data.token, color: data.color };
     saveSession();
+    rememberMe(data.code);
     startPolling();
   } catch (e) { lobbyError(e.message); }
 };
@@ -181,6 +213,7 @@ $('btn-rematch').onclick = async () => {
     const data = await post('/api/rematch', session);
     session.code = data.code;
     saveSession();
+    rememberMe(data.code);
     selected = null;
     await refresh();
   } catch (e) { $('game-error').textContent = e.message; }
@@ -194,6 +227,7 @@ async function refresh() {
     if (data.rematchCode && data.status === 'finished') {
       session.code = data.rematchCode;
       saveSession();
+      rememberMe(session.code);
       selected = null;
       state = await post('/api/state', session);
     } else {
@@ -352,6 +386,16 @@ function renderMoves() {
 }
 
 /* ---------- 啟動 ---------- */
+if (profile.name) $('name').value = profile.name;
+if (profile.code) {
+  $('join-code').value = profile.code;
+  $('resume-code').value = profile.code;
+  if (!session) {
+    $('last-game-hint').textContent =
+      `你上次的對局代碼是 ${profile.code}，已幫你填好。名字確認無誤後，按下方「找回對局」就能回到座位（伺服器休眠或重啟後舊局會消失，屆時請重新建立）。`;
+    $('last-game-hint').classList.remove('hidden');
+  }
+}
 if (session && session.code && session.token) {
   startPolling();
 } else {

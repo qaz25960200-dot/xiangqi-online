@@ -111,6 +111,16 @@ const api = {
     const game = games.get(code);
     if (!game) return { status: 404, data: { ok: false, error: '找不到這個對局代碼，請確認代碼是否正確。' } };
     const name = String(body.name || '玩家').slice(0, 20);
+    // 找回座位：名字與已就座的某一方完全相同（且不是預設名、不是雙方同名）→ 視為原玩家回來，直接還他座位。
+    // 這讓「在加入欄位輸入代碼」這個最自然的動作也能找回對局，不必找到專門的找回欄位。
+    if (name && name !== '玩家') {
+      const matches = ['r', 'b'].filter((s) => game.players[s] && game.players[s].name === name);
+      if (matches.length === 1) {
+        const seat = matches[0];
+        const seatToken = game.players[seat].token;
+        return { status: 200, data: { ok: true, code, token: seatToken, color: seat, resumed: true, state: publicState(game, seatToken) } };
+      }
+    }
     const token = newToken();
     game.names.set(token, name);
     let color = null;
