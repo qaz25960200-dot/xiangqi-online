@@ -31,6 +31,13 @@
     </div>
     <p class="hint">座位已滿？用這個代碼觀戰（在上面輸入代碼按加入，座位滿時會自動以觀戰加入）。</p>
 
+    <h2>找回我的對局</h2>
+    <p class="hint">換了瀏覽器、或代碼不見了？先確認上面填的名字跟當時用的完全一樣，再輸入代碼，就能回到你的座位。</p>
+    <div class="join-row">
+      <input id="resume-code" type="text" maxlength="6" placeholder="例如：K7M2QX" autocomplete="off">
+      <button id="btn-resume" type="button">找回對局</button>
+    </div>
+
     <p id="lobby-error" class="error"></p>
     <p class="note">玩法：先把這個網頁分享給對方，他打開同一個網址，在這裡輸入你給的代碼就能加入同一局。</p>
   </section>
@@ -67,6 +74,15 @@
     </div>
     <p id="game-error" class="error"></p>
     <p id="draw-note" class="hint"></p>
+
+    <div class="card chat-card">
+      <h2>聊天</h2>
+      <div id="chat-list"></div>
+      <div class="chat-row">
+        <input id="chat-input" type="text" maxlength="200" placeholder="說句話…" autocomplete="off">
+        <button id="btn-chat-send" type="button">送出</button>
+      </div>
+    </div>
 
     <div class="card moves-card">
       <h2>棋譜</h2>

@@ -6,7 +6,27 @@ const R = window.XiangqiRules;
 const LS_KEY = 'xiangqi-online-session';
 
 let session = null; // { code, token, color }
-try { session = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch { session = null; }
+/* 依序找回上次的對局身分：網址參數 → localStorage → cookie。
+ * 不同瀏覽器／App 內建瀏覽器的 localStorage 互不相通，所以多留幾條路。 */
+function loadSession() {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('g') && q.get('t')) return { code: q.get('g').toUpperCase(), token: q.get('t'), color: null };
+  } catch { /* ignore */ }
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (s && s.code && s.token) return s;
+  } catch { /* ignore */ }
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)xqsession=([^;]*)/);
+    if (m) {
+      const s = JSON.parse(decodeURIComponent(m[1]));
+      if (s && s.code && s.token) return s;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+session = loadSession();
 let state = null;
 let selected = null; // [r, c]
 let createSide = 'r';
@@ -26,8 +46,24 @@ async function post(apiPath, body) {
 }
 
 function saveSession() {
-  if (session) localStorage.setItem(LS_KEY, JSON.stringify(session));
-  else localStorage.removeItem(LS_KEY);
+  if (session) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(session)); } catch { /* ignore */ }
+    try {
+      document.cookie = 'xqsession=' + encodeURIComponent(JSON.stringify(session)) +
+        '; max-age=2592000; path=/; SameSite=Lax';
+    } catch { /* ignore */ }
+    // 把對局寫進網址：複製這個網址或加書籤，之後用它回來就能直接續局
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('g', session.code);
+      u.searchParams.set('t', session.token);
+      history.replaceState(null, '', u);
+    } catch { /* ignore */ }
+  } else {
+    try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ }
+    try { document.cookie = 'xqsession=; max-age=0; path=/; SameSite=Lax'; } catch { /* ignore */ }
+    try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
+  }
 }
 
 function show(section) {
@@ -63,6 +99,55 @@ $('btn-join').onclick = async () => {
   } catch (e) { lobbyError(e.message); }
 };
 
+$('resume-code').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); });
+$('btn-resume').onclick = async () => {
+  lobbyError('');
+  const code = $('resume-code').value.trim().toUpperCase();
+  if (code.length !== 6) { lobbyError('請輸入 6 碼代碼。'); return; }
+  try {
+    const data = await post('/api/resume', { name: $('name').value.trim(), code });
+    session = { code: data.code, token: data.token, color: data.color };
+    saveSession();
+    startPolling();
+  } catch (e) { lobbyError(e.message); }
+};
+
+/* ---------- 聊天 ---------- */
+let lastChatKey = '';
+function renderChat() {
+  const list = $('chat-list');
+  if (!list || !state || !state.chat) return;
+  const key = state.chat.length + ':' + (state.chat.length ? state.chat[state.chat.length - 1].ts : 0);
+  if (key === lastChatKey) return;
+  lastChatKey = key;
+  list.innerHTML = '';
+  state.chat.forEach((m) => {
+    const div = document.createElement('div');
+    div.className = 'chat-msg';
+    const who = document.createElement('span');
+    who.className = 'who ' + (m.color === 'r' ? 'r' : m.color === 'b' ? 'b' : 's');
+    who.textContent = m.name + '：';
+    div.appendChild(who);
+    div.appendChild(document.createTextNode(m.text));
+    list.appendChild(div);
+  });
+  list.scrollTop = list.scrollHeight;
+}
+
+async function sendChat() {
+  const input = $('chat-input');
+  const text = input.value.trim();
+  if (!text || !session) return;
+  input.value = '';
+  try {
+    state = await post('/api/chat', { code: session.code, token: session.token, text });
+    lastChatKey = '';
+    render();
+  } catch (e) { $('game-error').textContent = e.message; }
+}
+$('btn-chat-send').onclick = sendChat;
+$('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+
 /* ---------- 對局 ---------- */
 function copyCode() {
   if (!session) return;
@@ -72,7 +157,7 @@ $('btn-copy').onclick = copyCode;
 $('btn-copy2').onclick = copyCode;
 
 function leave() {
-  session = null; state = null; selected = null;
+  session = null; state = null; selected = null; lastChatKey = '';
   saveSession();
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   show('lobby');
@@ -178,6 +263,7 @@ function render() {
   $('game-error').textContent = '';
   renderBoard();
   renderMoves();
+  renderChat();
 }
 
 function displayBoard() {

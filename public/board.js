@@ -45,8 +45,9 @@ window.BoardSVG = function boardSVG() {
   // 外框（較粗）
   s += `<rect x="${X(0)}" y="${Y(0)}" width="800" height="900" fill="none" stroke-width="7"/>`;
   // 楚河漢界
-  s += `<text x="240" y="${Y(4) + 62}" text-anchor="middle" font-size="58" letter-spacing="18" fill="${stroke}" stroke="none" font-weight="bold">楚河</text>`;
-  s += `<text x="640" y="${Y(4) + 62}" text-anchor="middle" font-size="58" letter-spacing="18" fill="${stroke}" stroke="none" font-weight="bold">漢界</text>`;
+  const fontFam = `font-family="PingFang TC, Microsoft JhengHei, Noto Sans CJK TC, sans-serif"`;
+  s += `<text x="240" y="${Y(4) + 62}" text-anchor="middle" font-size="58" letter-spacing="18" fill="${stroke}" stroke="none" font-weight="bold" ${fontFam}>楚河</text>`;
+  s += `<text x="640" y="${Y(4) + 62}" text-anchor="middle" font-size="58" letter-spacing="18" fill="${stroke}" stroke="none" font-weight="bold" ${fontFam}>漢界</text>`;
   return `<svg viewBox="0 0 880 980" xmlns="http://www.w3.org/2000/svg" ` +
     `stroke="${stroke}" stroke-width="3">${s}</svg>`;
 };

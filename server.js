@@ -41,9 +41,12 @@ function createGame(name, side) {
     endReason: null, // checkmate | stalemate | resign | draw
     drawOfferBy: null, // 'r' | 'b' | null
     rematchCode: null,
+    chat: [], // { name, color, text, ts }
+    names: new Map(), // token -> 顯示名稱（含觀戰者，聊天與找回用）
     createdAt: Date.now()
   };
   game.players[side] = { name: name || '玩家', token };
+  game.names.set(token, name || '玩家');
   games.set(code, game);
   return { game, token, color: side };
 }
@@ -82,8 +85,14 @@ function publicState(game, token) {
     endReason: game.endReason,
     drawOfferBy: game.drawOfferBy,
     rematchCode: game.rematchCode,
+    chat: game.chat,
     spectatorCount: game.spectators.size
   };
+}
+
+function seatName(game, token, seat) {
+  if (seat === 'r' || seat === 'b') return game.players[seat].name;
+  return game.names.get(token) || '觀戰者';
 }
 
 /* ---------------- API ---------------- */
@@ -103,6 +112,7 @@ const api = {
     if (!game) return { status: 404, data: { ok: false, error: '找不到這個對局代碼，請確認代碼是否正確。' } };
     const name = String(body.name || '玩家').slice(0, 20);
     const token = newToken();
+    game.names.set(token, name);
     let color = null;
     if (!game.players.r) { game.players.r = { name, token }; color = 'r'; }
     else if (!game.players.b) { game.players.b = { name, token }; color = 'b'; }
@@ -197,11 +207,38 @@ const api = {
       endReason: null,
       drawOfferBy: null,
       rematchCode: null,
+      chat: [],
+      names: new Map(game.names),
       createdAt: Date.now()
     };
     games.set(code, ng);
     game.rematchCode = code;
     return { status: 200, data: { ok: true, code, state: publicState(ng, body.token) } };
+  },
+
+  '/api/chat': (body) => {
+    const game = games.get(String(body.code || '').toUpperCase().trim());
+    if (!game) return { status: 404, data: { ok: false, error: '找不到這個對局代碼。' } };
+    const seat = seatOf(game, body.token);
+    if (!seat) return { status: 403, data: { ok: false, error: '你不在這個對局裡。' } };
+    const text = String(body.text || '').trim().slice(0, 200);
+    if (!text) return { status: 400, data: { ok: false, error: '訊息是空的。' } };
+    game.chat.push({ name: seatName(game, body.token, seat), color: seat, text, ts: Date.now() });
+    if (game.chat.length > 100) game.chat.splice(0, game.chat.length - 100);
+    return { status: 200, data: publicState(game, body.token) };
+  },
+
+  '/api/resume': (body) => {
+    const game = games.get(String(body.code || '').toUpperCase().trim());
+    if (!game) return { status: 404, data: { ok: false, error: '找不到這個對局代碼（伺服器休眠或重啟後，舊對局會消失）。' } };
+    const name = String(body.name || '').trim();
+    if (!name) return { status: 400, data: { ok: false, error: '請先在上面填你的名字，要跟建立或加入對局時用的名字一模一樣。' } };
+    const matches = ['r', 'b'].filter((s) => game.players[s] && game.players[s].name === name);
+    if (matches.length === 0) return { status: 404, data: { ok: false, error: '這個對局裡沒有用這個名字的玩家，請確認名字和代碼都正確。' } };
+    if (matches.length > 1) return { status: 409, data: { ok: false, error: '紅黑雙方用了相同的名字，無法分辨是誰，請改用原本開啟對局的裝置或網址回到對局。' } };
+    const seat = matches[0];
+    const token = game.players[seat].token;
+    return { status: 200, data: { ok: true, code: game.code, token, color: seat, state: publicState(game, token) } };
   }
 };
 
